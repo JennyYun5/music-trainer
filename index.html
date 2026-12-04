@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff7f2">
+<title>练乐器智能体</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --ink:#241f1c; --sub:#8b7f78; --line:#eadfd8;
+    --brand:#ff5a3c; --brand2:#ff8a4c; --bg:#fff7f2; --card:#fff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;}
+  body{padding:14px 14px 28px;max-width:560px;margin:0 auto;}
+  header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+  .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff5a3c,#ff9a4c);
+    display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 6px 16px rgba(255,90,60,.28)}
+  h1{font-size:19px;margin:0;letter-spacing:.3px}
+  .sub{font-size:11.5px;color:var(--sub);margin-top:2px}
+
+  .card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 4px 18px rgba(120,80,60,.07);
+    border:1px solid rgba(234,223,216,.9);margin-bottom:12px}
+
+  .ask{display:flex;gap:8px}
+  .ask input{flex:1;border:1px solid var(--line);background:#fffaf7;border-radius:12px;padding:11px 13px;
+    font-size:14px;color:var(--ink);outline:none}
+  .ask input:focus{border-color:#ffb59e;background:#fff}
+  .ask button{border:none;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+    border-radius:12px;padding:0 16px;font-size:14px;font-weight:600;box-shadow:0 4px 12px rgba(255,90,60,.3)}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.5}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .chip{font-size:12px;padding:6px 11px;border-radius:20px;background:#fff2ec;color:#c8452b;
+    border:1px solid #ffd9cc}
+
+  .meta{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .pill{font-size:12px;padding:6px 10px;border-radius:10px;background:#f6f1ee;color:#6d615a;
+    display:flex;align-items:center;gap:5px}
+  .pill b{color:var(--ink);font-weight:600}
+  .title{font-size:16px;font-weight:700;margin-right:auto}
+
+  .scorewrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:12px;
+    background:linear-gradient(180deg,#fffdfc,#fff8f4);border:1px solid #f3e9e3;padding:6px 0}
+  svg{display:block;height:132px}
+  .n text{transition:fill .08s}
+  .n.active .jp{fill:var(--brand);font-weight:800}
+  .n.active .head{fill:var(--brand);stroke:var(--brand)}
+  .n.active .stem{stroke:var(--brand)}
+  .n.active .dot{fill:var(--brand)}
+  .n.active .ledger{stroke:var(--brand)}
+  .n.active .barline{stroke:var(--brand)}
+
+  .swipe{font-size:10.5px;color:#b3a69f;text-align:center;margin:6px 0 0}
+  .ctrl{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .play{width:52px;height:52px;border-radius:50%;border:none;color:#fff;font-size:19px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 16px rgba(255,90,60,.34);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .play:active{transform:scale(.96)}
+  .bpmbox{flex:1}
+  .bpmrow{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);margin-bottom:4px}
+  .bpmrow b{color:var(--ink);font-size:12.5px}
+  input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,#ff8a4c,#ffd9cc);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid var(--brand);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+
+  .row2{display:flex;gap:8px;margin-top:10px}
+  .row2 select{flex:1;border:1px solid var(--line);background:#fffaf7;border-radius:11px;padding:10px;
+    font-size:13px;color:var(--ink);outline:none;-webkit-appearance:none}
+  .btn{flex:0 0 auto;border:1px solid #ffd9cc;background:#fff2ec;color:#c8452b;border-radius:11px;
+    padding:10px 13px;font-size:13px;font-weight:600}
+  .btn.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:rgba(36,31,28,.92);color:#fff;font-size:13px;padding:10px 16px;border-radius:12px;
+    opacity:0;transition:.25s;pointer-events:none;max-width:88vw;text-align:center;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .foot{text-align:center;font-size:11px;color:#b3a69f;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 18V5l10-2v13" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#fff"/><circle cx="16.5" cy="16" r="2.8" fill="#fff"/></svg></div>
+  <div>
+    <h1>练乐器智能体</h1>
+    <div class="sub">一句话点歌 · 50 种乐器 · 动态谱跟练</div>
+  </div>
+</header>
+
+<div class="card">
+  <div class="ask">
+    <input id="ask" placeholder="我想用口琴练欢乐颂" autocomplete="off">
+    <button id="send">发送</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="hint">试试：换成二胡 / 慢一点 / 升一个调 / 再来一遍</div>
+</div>
+
+<div class="card">
+  <div class="meta">
+    <div class="title" id="songTitle">欢乐颂</div>
+    <div class="pill">🎺 <b id="instName">口琴</b></div>
+    <div class="pill">♩ <b id="bpmLabel">100</b></div>
+  </div>
+
+  <div class="scorewrap" id="scorewrap">
+    <svg id="score" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+  <div class="swipe">← 左右滑动看完整谱子，播放时会自动跟随</div>
+
+  <div class="ctrl">
+    <button class="play" id="play">▶</button>
+    <div class="bpmbox">
+      <div class="bpmrow"><span>速度</span><b><span id="bpmVal">100</span> BPM</b></div>
+      <input type="range" id="bpm" min="40" max="180" value="100">
+    </div>
+  </div>
+
+  <div class="row2">
+    <select id="songSel"></select>
+    <select id="instSel"></select>
+    <button class="btn" id="metro">节拍器</button>
+  </div>
+</div>
+
+<div class="foot">合成音色 · 手机浏览器即可练<br>点播放开始，谱上亮着的音就是正在响的音</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- 曲库 ---------------- */
+const SONGS = [
+  { title:'欢乐颂', bpm:100, notes:[
+    ['E4',1],['E4',1],['F4',1],['G4',1],['G4',1],['F4',1],['E4',1],['D4',1],
+    ['C4',1],['C4',1],['D4',1],['E4',1],['E4',1.5],['D4',.5],['D4',2],
+    ['E4',1],['E4',1],['F4',1],['G4',1],['G4',1],['F4',1],['E4',1],['D4',1],
+    ['C4',1],['C4',1],['D4',1],['E4',1],['D4',1.5],['C4',.5],['C4',2]
+  ]},
+  { title:'小星星', bpm:92, notes:[
+    ['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],
+    ['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2],
+    ['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],
+    ['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],
+    ['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],
+    ['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]
+  ]},
+  { title:'两只老虎', bpm:112, notes:[
+    ['C4',1],['D4',1],['E4',1],['C4',1],['C4',1],['D4',1],['E4',1],['C4',1],
+    ['E4',1],['F4',1],['G4',2],['E4',1],['F4',1],['G4',2],
+    ['G4',.5],['A4',.5],['G4',.5],['F4',.5],['E4',1],['C4',1],
+    ['G4',.5],['A4',.5],['G4',.5],['F4',.5],['E4',1],['C4',1],
+    ['C4',1],['G3',1],['C4',2],['C4',1],['G3',1],['C4',2]
+  ]},
+  { title:'生日快乐', bpm:104, notes:[
+    ['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],
+    ['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
+    ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
+    ['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',2]
+  ]},
+  { title:'送别', bpm:72, notes:[
+    ['G4',1],['E4',1],['G4',1],['C5',2],['A4',1],['C5',1],['G4',3],
+    ['E4',1],['G4',1],['A4',1],['G4',1],['E4',1],['D4',3],
+    ['G4',1],['E4',1],['G4',1],['C5',2],['A4',1],['C5',1],['G4',3],
+    ['E4',1],['D4',1],['E4',1],['G4',1],['A4',1],['G4',3]
+  ]},
+  { title:'小蜜蜂', bpm:104, notes:[
+    ['G4',1],['G4',1],['A4',1],['B4',1],['B4',1],['A4',1],['G4',1],['E4',1],
+    ['D4',1],['E4',1],['G4',1],['G4',1],['E4',1],['E4',2],
+    ['G4',1],['G4',1],['A4',1],['B4',1],['B4',1],['A4',1],['G4',1],['E4',1],
+    ['D4',1],['E4',1],['G4',1],['E4',1],['D4',1],['D4',2]
+  ]},
+  { title:'铃儿响叮当', bpm:120, notes:[
+    ['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],
+    ['E4',1],['G4',1],['C4',1.5],['D4',.5],['E4',4],
+    ['F4',1],['F4',1],['F4',1.5],['F4',.5],['F4',1],['E4',1],['E4',1],['E4',.5],['E4',.5],
+    ['E4',1],['D4',1],['D4',1],['E4',1],['D4',2],['G4',2]
+  ]},
+  { title:'茉莉花', bpm:76, notes:[
+    ['E4',1],['E4',1],['G4',1],['A4',1],['C5',1],['C5',1],['A4',1],['G4',1],
+    ['G4',1],['A4',1],['G4',2],
+    ['E4',1],['E4',1],['G4',1],['A4',1],['C5',1],['C5',1],['A4',1],['G4',1],
+    ['G4',1],['A4',1],['G4',2]
+  ]},
+  { title:'卡农', bpm:88, notes:[
+    ['C4',2],['G4',2],['A4',2],['E4',2],['F4',2],['C4',2],['F4',2],['G4',2],
+    ['C4',2],['G4',2],['A4',2],['E4',2],['F4',2],['C4',2],['F4',2],['G4',2]
+  ]},
+  { title:'世上只有妈妈好', bpm:80, notes:[
+    ['G4',1],['E4',1],['G4',1],['A4',1],['G4',1],['E4',1],['D4',2],
+    ['C4',1],['D4',1],['E4',1],['G4',1],['E4',1],['D4',1],['C4',2],
+    ['G4',1],['E4',1],['G4',1],['A4',1],['G4',1],['E4',1],['D4',2],
+    ['C4',1],['D4',1],['E4',1],['G4',1],['E4',1],['D4',1],['C4',2]
+  ]},
+  { title:'Do Re Mi', bpm:110, notes:[
+    ['C4',1],['D4',1],['E4',1],['C4',1],['E4',1],['C4',1],['E4',2],
+    ['D4',1],['E4',1],['F4',1],['F4',1],['E4',1],['D4',1],['F4',2],
+    ['E4',1],['F4',1],['G4',1],['E4',1],['G4',1],['E4',1],['G4',2],
+    ['F4',1],['G4',1],['A4',1],['A4',1],['G4',1],['F4',1],['A4',2],
+    ['G4',1],['A4',1],['B4',1],['G4',1],['B4',1],['G4',1],['B4',2],
+    ['C5',1],['B4',1],['A4',1],['G4',1],['F4',1],['E4',1],['C4',2]
+  ]}
+];
+
+/* ---------------- 乐器（50 种） ---------------- */
+const FAM = {
+  sine:      {h:[1],att:.02,rel:.10},
+  harmonica: {h:[1,.6,.35,.2,.12,.06],att:.03,rel:.12,vib:[5.2,8],breath:.12},
+  erhu:      {type:'saw',att:.12,rel:.20,vib:[5.8,14],lp:2600,breath:.03},
+  violin:    {type:'saw',att:.09,rel:.18,vib:[5.5,10],lp:3400},
+  cello:     {type:'saw',att:.10,rel:.20,vib:[4.8,8],lp:1800,oct:-12},
+  piano:     {h:[1,.45,.22,.12,.06,.03],att:.005,rel:.25,pluck:true},
+  epiano:    {h:[1,.3,.12,.05],att:.004,rel:.35,pluck:true,lp:3200},
+  guitar:    {h:[1,.4,.18,.1,.05],att:.004,rel:.22,pluck:true,lp:3000},
+  ukulele:   {h:[1,.45,.2],att:.003,rel:.25,pluck:true,lp:3200,oct:12},
+  banjo:     {h:[1,.5,.35,.2],att:.002,rel:.18,pluck:true,lp:4200,oct:12},
+  mandolin:  {h:[1,.5,.3,.18],att:.002,rel:.22,pluck:true,lp:4600,oct:12},
+  guzheng:   {h:[1,.5,.3,.18,.1],att:.003,rel:.30,pluck:true,lp:5000},
+  guqin:     {h:[1,.35,.15,.06],att:.006,rel:.45,pluck:true,lp:2400},
+  pipa:      {h:[1,.6,.4,.25,.12],att:.002,rel:.30,pluck:true,lp:6000},
+  liuqin:    {h:[1,.6,.4,.25],att:.002,rel:.26,pluck:true,lp:6400,oct:12},
+  sanxian:   {h:[1,.5,.3,.15],att:.003,rel:.28,pluck:true,lp:3600},
+  ruan:      {h:[1,.4,.2,.1],att:.004,rel:.30,pluck:true,lp:2600},
+  yangqin:   {h:[1,.5,.3,.15],att:.002,rel:.35,pluck:true,lp:4200},
+  harp:      {h:[1,.4,.2,.1,.05],att:.003,rel:.40,pluck:true,lp:3600},
+  musicbox:  {h:[1,.2,.6,.1,.3],att:.002,rel:.60,pluck:true,lp:5200,oct:12},
+  celesta:   {h:[1,.2,.5,.1,.25],att:.002,rel:.50,pluck:true,lp:4600},
+  marimba:   {h:[1,.15,.35],att:.002,rel:.25,pluck:true,lp:2200},
+  xylophone: {h:[1,.2,.45],att:.001,rel:.18,pluck:true,lp:4200,oct:12},
+  kalimba:   {h:[1,.1,.5],att:.002,rel:.40,pluck:true,lp:3000},
+  hang:      {h:[1,.4,.25,.15],att:.005,rel:.80,pluck:true,lp:1600},
+  flute:     {h:[1,.25,.08],att:.05,rel:.15,vib:[5,6],breath:.14},
+  dizi:      {h:[1,.3,.12],att:.03,rel:.12,vib:[5.5,10],breath:.20},
+  recorder:  {h:[1,.2,.06],att:.03,rel:.12,breath:.16,oct:12},
+  panflute:  {h:[1,.18,.05],att:.06,rel:.18,vib:[4.6,7],breath:.18},
+  shakuhachi:{h:[1,.22,.07],att:.07,rel:.20,vib:[4.4,9],breath:.26},
+  whistle:   {h:[1,.1],att:.04,rel:.10,vib:[5.5,18]},
+  ocarina:   {h:[1,.2,.06],att:.05,rel:.15,breath:.10},
+  xun:       {h:[1,.15,.04],att:.08,rel:.20,breath:.22,lp:1800},
+  clarinet:  {h:[1,0,.5,0,.3,0,.18],att:.04,rel:.12},
+  oboe:      {h:[1,.3,.5,.2,.3],att:.03,rel:.12,lp:3000},
+  bassoon:   {h:[1,.2,.35,.1,.15],att:.06,rel:.18,lp:1400,oct:-12},
+  trumpet:   {type:'square',att:.02,rel:.10,lp:4200},
+  horn:      {type:'square',att:.05,rel:.16,lp:2200,oct:-12},
+  trombone:  {type:'saw',att:.04,rel:.14,lp:1800,oct:-12},
+  tuba:      {type:'saw',att:.05,rel:.16,lp:900,oct:-24},
+  sax:       {type:'saw',att:.03,rel:.12,vib:[5,8],lp:2800},
+  suona:     {type:'saw',att:.02,rel:.10,lp:3800,vib:[5,6],oct:12},
+  sheng:     {h:[1,.6,.4,.25],att:.03,rel:.10,vib:[4.5,4],lp:3200},
+  accordion: {h:[1,.6,.4,.25],att:.03,rel:.10,vib:[4.5,4],lp:3000},
+  organ:     {h:[1,.7,.5,.35,.2],att:.02,rel:.10,lp:3600},
+  hulusi:    {h:[1,.3,.1],att:.04,rel:.15,vib:[5,9],breath:.10,lp:2400},
+  synth:     {type:'square',att:.01,rel:.08,lp:2600},
+  electric:  {type:'saw',att:.01,rel:.15,lp:3000},
+  bass:      {type:'sine',h:[1,.3],att:.01,rel:.10,oct:-12},
+  doublebass:{type:'saw',att:.03,rel:.14,lp:1000,oct:-24}
+};
+
+const INSTRUMENTS = [
+  ['口琴','harmonica'],['二胡','erhu'],['钢琴','piano'],['吉他','guitar'],['古筝','guzheng'],
+  ['小提琴','violin'],['大提琴','cello'],['笛子','dizi'],['长笛','flute'],['口哨','whistle'],
+  ['单簧管','clarinet'],['小号','trumpet'],['萨克斯','sax'],['手风琴','accordion'],['八音盒','musicbox'],
+  ['马林巴','marimba'],['卡林巴','kalimba'],['电子琴','synth'],['贝斯','bass'],['手碟','hang'],
+  ['陶笛','ocarina'],['唢呐','suona'],['葫芦丝','hulusi'],['琵琶','pipa'],['扬琴','yangqin'],
+  ['钢片琴','celesta'],['电吉他','electric'],['尤克里里','ukulele'],['木琴','xylophone'],['竖琴','harp'],
+  ['古琴','guqin'],['中提琴','violin'],['低音提琴','doublebass'],['圆号','horn'],['长号','trombone'],
+  ['大号','tuba'],['双簧管','oboe'],['巴松','bassoon'],['电钢琴','epiano'],['风琴','organ'],
+  ['排箫','panflute'],['尺八','shakuhachi'],['埙','xun'],['柳琴','liuqin'],['三弦','sanxian'],
+  ['阮','ruan'],['笙','sheng'],['竖笛','recorder'],['班卓琴','banjo'],['曼陀林','mandolin']
+];
+
+/* ---------------- 状态 ---------------- */
+let song = SONGS[0], instName = '口琴', instFam = 'harmonica';
+let bpm = song.bpm, transpose = 0;
+let audioCtx = null, master = null, playing = false;
+let sched = [], rafId = null, metroOn = false, metroTimer = null, metroNext = 0;
+
+/* ---------------- 音高工具 ---------------- */
+const PC = {C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+function midiOf(n){ const m=n.match(/^([A-G]#?)(-?\d)$/); return 12*(+m[2]+1)+PC[m[1]]; }
+function freqOf(n){ return 440*Math.pow(2,(midiOf(n)+transpose-69)/12); }
+
+/* ---------------- 合成音色 ---------------- */
+function noiseBuffer(){
+  const len = audioCtx.sampleRate*1.2, b = audioCtx.createBuffer(1,len,audioCtx.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  return b;
+}
+let NOISE=null;
+
+function playTone(fam, freq, when, dur, vol){
+  const f = FAM[fam] || FAM.sine;
+  vol = vol || .20;
+  if(f.oct) freq = freq*Math.pow(2,f.oct/12);
+  if(freq<30||freq>9000) return;
+
+  const out = audioCtx.createGain();
+  let node = out;
+  if(f.lp){
+    const lp = audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=f.lp;
+    out.connect(lp); lp.connect(master); node = lp;
+  } else out.connect(master);
+
+  const att = f.att||.01, rel = f.rel||.12;
+  const hold = Math.max(.06, dur*0.94);
+  const peak = vol;
+
+  out.gain.setValueAtTime(0.0001, when);
+  out.gain.linearRampToValueAtTime(peak, when+att);
+  if(f.pluck){
+    out.gain.exponentialRampToValueAtTime(0.0001, when+hold);
+  }else{
+    out.gain.setValueAtTime(peak, when+att+0.005);
+    out.gain.setTargetAtTime(0.0001, when+hold, Math.max(.03, rel/3));
+  }
+
+  const stopAt = when + hold + rel + .15;
+  const oscs = [];
+
+  if(f.type){
+    const o = audioCtx.createOscillator(); o.type=f.type; o.frequency.value=freq;
+    const g = audioCtx.createGain(); g.gain.value = 0.55;
+    o.connect(g); g.connect(out); o.start(when); o.stop(stopAt); oscs.push(o);
+  }
+  const hs = f.h || [1];
+  hs.forEach((amp,i)=>{
+    if(!amp) return;
+    const o = audioCtx.createOscillator(); o.type='sine';
+    o.frequency.value = freq*(i+1);
+    if(o.frequency.value > 12000) return;
+    const g = audioCtx.createGain(); g.gain.value = amp/(1+i*0.35);
+    o.connect(g); g.connect(out); o.start(when); o.stop(stopAt); oscs.push(o);
+  });
+
+  if(f.vib){
+    const [hz, cents] = f.vib;
+    const lfo = audioCtx.createOscillator(); lfo.type='sine'; lfo.frequency.value=hz;
+    const lg = audioCtx.createGain(); lg.gain.value=cents;
+    lfo.connect(lg);
+    oscs.forEach(o=>lg.connect(o.detune));
+    lfo.start(when); lfo.stop(stopAt);
+    oscs.push(lfo);
+  }
+
+  if(f.breath){
+    if(!NOISE) NOISE = noiseBuffer();
+    const src = audioCtx.createBufferSource(); src.buffer = NOISE; src.loop = true;
+    const bp = audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=Math.min(6000,freq*2.2); bp.Q.value=0.8;
+    const bg = audioCtx.createGain();
+    bg.gain.setValueAtTime(0.0001, when);
+    bg.gain.linearRampToValueAtTime(vol*f.breath, when+att);
+    bg.gain.setTargetAtTime(0.0001, when+hold, Math.max(.03,rel/3));
+    src.connect(bp); bp.connect(bg); bg.connect(master);
+    src.start(when); src.stop(stopAt);
+  }
+}
+
+function ensureAudio(){
+  if(!audioCtx){
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    master = audioCtx.createGain(); master.gain.value = 0.9; master.connect(audioCtx.destination);
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+/* ---------------- 播放 ---------------- */
+function stopAll(){
+  playing = false;
+  if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+  if(audioCtx){ audioCtx.close(); audioCtx=null; master=null; NOISE=null; }
+  document.getElementById('play').textContent='▶';
+  clearActive();
+}
+function clearActive(){ document.querySelectorAll('.n.active').forEach(e=>e.classList.remove('active')); }
+
+function startPlay(){
+  ensureAudio();
+  const spb = 60/bpm;
+  let t = audioCtx.currentTime + 0.18;
+  sched = [];
+  song.notes.forEach(([p,b],i)=>{
+    const dur = b*spb;
+    playTone(instFam, freqOf(p), t, dur, .20);
+    sched.push({i, start:t, end:t+dur});
+    t += dur;
+  });
+  const endTime = t;
+  playing = true;
+  document.getElementById('play').textContent='⏸';
+  loopHighlight(endTime);
+}
+
+function loopHighlight(endTime){
+  const wrap = document.getElementById('scorewrap');
+  function tick(){
+    if(!playing || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    if(now > endTime){ stopAll(); document.getElementById('scorewrap').scrollTo({left:0,behavior:'smooth'}); return; }
+    let idx = -1;
+    for(let k=0;k<sched.length;k++){ if(now >= sched[k].start && now < sched[k].end){ idx = sched[k].i; break; } }
+    if(idx>=0){
+      const el = document.getElementById('n'+idx);
+      if(el && !el.classList.contains('active')){
+        clearActive(); el.classList.add('active');
+        const target = el.offsetLeft + el.offsetWidth/2 - wrap.clientWidth/2;
+        wrap.scrollTo({left: Math.max(0,target), behavior:'smooth'});
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* ---------------- 谱面渲染 ---------------- */
+const PPB = 42, LEFT = 74, TOP = 16, LINE_GAP = 7;
+function jpOf(midi){
+  const pc = ((midi%12)+12)%12;
+  const map = {0:1,2:2,4:3,5:4,7:5,9:6,11:7};
+  return map[pc] || 0;
+}
+function diaOf(midi){ // C4=0 起算的唱名级数
+  const oct = Math.floor(midi/12)-1;
+  const pc = midi%12;
+  const step = {0:0,2:1,4:2,5:3,7:4,9:5,11:6}[pc];
+  return (oct-4)*7 + step;
+}
+
+function renderScore(){
+  const svg = document.getElementById('score');
+  let totalBeats = 0;
+  song.notes.forEach(n=> totalBeats += n[1]);
+  const W = LEFT + totalBeats*PPB + 50;
+  const H = 132;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+  svg.innerHTML = '';
+
+  const NS='http://www.w3.org/2000/svg';
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e;};
+
+  const line1Y = TOP + 26;               // E4 所在第一线（最下）
+  const lineTopY = line1Y - 4*LINE_GAP;  // 第五线
+
+  // 五线
+  for(let i=0;i<5;i++){
+    svg.appendChild(mk('line',{x1:LEFT-40,y1:lineTopY+i*LINE_GAP,x2:W-24,y2:lineTopY+i*LINE_GAP,
+      stroke:'#e6d9d1','stroke-width':1}));
+  }
+  // 谱号
+  const clef = mk('text',{x:LEFT-46,y:line1Y+2,'font-size':44,fill:'#4a403a','font-family':'serif'});
+  clef.textContent='𝄞';
+  svg.appendChild(clef);
+
+  // 简谱行基准
+  const jpY = line1Y + 40;
+
+  let x = LEFT;
+  song.notes.forEach(([p,b],i)=>{
+    const midi = midiOf(p)+transpose;
+    const dia = diaOf(midi);
+    const w = b*PPB;
+    const cx = x + Math.min(w, PPB)*0.42;
+
+    const g = mk('g',{class:'n',id:'n'+i});
+
+    // 五线谱位置
+    const y = line1Y - (dia-2)*(LINE_GAP/2);
+
+    // 加线
+    if(dia < 2){
+      for(let d=dia%2===0?dia:dia-1; d<=0; d+=2){
+        const ly = line1Y - (d-2)*(LINE_GAP/2);
+        g.appendChild(mk('line',{class:'ledger',x1:cx-11,y1:ly,x2:cx+11,y2:ly,stroke:'#4a403a','stroke-width':1.2}));
+      }
+    }
+    if(dia > 11){
+      for(let d=12; d<=dia; d+=2){
+        const ly = line1Y - (d-2)*(LINE_GAP/2);
+        g.appendChild(mk('line',{class:'ledger',x1:cx-11,y1:ly,x2:cx+11,y2:ly,stroke:'#4a403a','stroke-width':1.2}));
+      }
+    }
+
+    // 符头
+    const head = mk('ellipse',{class:'head',cx:cx,cy:y,rx:5.6,ry:4.1,fill:'#241f1c',stroke:'#241f1c',
+      'stroke-width':0,transform:`rotate(-20 ${cx} ${y})`});
+    g.appendChild(head);
+
+    // 符干
+    const up = dia < 4;
+    const stemX = up ? cx+5.2 : cx-5.2;
+    const stemY2 = up ? y-24 : y+24;
+    g.appendChild(mk('line',{class:'stem',x1:stemX,y1:y,x2:stemX,y2:stemY2,stroke:'#241f1c','stroke-width':1.6}));
+
+    // 简谱
+    const jp = jpOf(midi);
+    const oct = Math.floor(dia/7); // 相对 C4 的八度偏移
+    const jt = mk('text',{class:'jp',x:cx,y:jpY,'text-anchor':'middle','font-size':20,
+      'font-weight':700,fill:'#241f1c'});
+    jt.textContent = jp;
+    g.appendChild(jt);
+
+    // 八度点
+    if(oct>0){ for(let k=1;k<=oct;k++)
+      g.appendChild(mk('circle',{class:'dot',cx:cx,cy:jpY-22-k*5,r:1.8,fill:'#241f1c'})); }
+    if(oct<0){ for(let k=1;k<=-oct;k++)
+      g.appendChild(mk('circle',{class:'dot',cx:cx,cy:jpY+7+k*5,r:1.8,fill:'#241f1c'})); }
+
+    // 时值：下划线（<1拍）
+    if(b<1){
+      const n = b<=0.25?2:1;
+      for(let k=0;k<n;k++){
+        g.appendChild(mk('line',{x1:cx-8,y1:jpY+5+k*4,x2:cx+8,y2:jpY+5+k*4,stroke:'#241f1c','stroke-width':1.2}));
+      }
+    }
+    // 延长线（>=2拍）
+    if(b>=2){
+      for(let k=1;k<Math.round(b);k++){
+        const lx = cx + 13 + (k-1)*13;
+        g.appendChild(mk('line',{x1:lx,y1:jpY-7,x2:lx,y2:jpY-7,stroke:'#241f1c','stroke-width':2}));
+      }
+    }
+
+    svg.appendChild(g);
+    x += w;
+  });
+
+  // 小节线（每 4 拍）
+  let bb = 0;
+  song.notes.forEach(([p,b])=>{
+    bb += b;
+    if(Math.abs(bb % 4) < 1e-6 && bb < totalBeats - 1e-6){
+      const bx = LEFT + bb*PPB;
+      svg.appendChild(mk('line',{x1:bx,y1:lineTopY,x2:bx,y2:line1Y,stroke:'#d9c9c0','stroke-width':1}));
+    }
+  });
+
+  // 结束竖线
+  svg.appendChild(mk('line',{x1:W-30,y1:lineTopY,x2:W-30,y2:line1Y,stroke:'#4a403a','stroke-width':1.6}));
+  svg.appendChild(mk('line',{x1:W-34,y1:lineTopY,x2:W-34,y2:line1Y,stroke:'#4a403a','stroke-width':1.6}));
+
+  document.getElementById('songTitle').textContent = song.title;
+  document.getElementById('instName').textContent = instName;
+  document.getElementById('bpmLabel').textContent = bpm;
+  document.getElementById('bpmVal').textContent = bpm;
+  document.getElementById('bpm').value = bpm;
+  document.getElementById('scorewrap').scrollLeft = 0;
+}
+
+/* ---------------- 交互 ---------------- */
+const toastEl = document.getElementById('toast');
+let toastTimer=null;
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);
+}
+
+function setInstrument(name){
+  const hit = INSTRUMENTS.find(i=>i[0]===name || name.includes(i[0]));
+  if(!hit) return false;
+  if(playing) stopAll();
+  instName = hit[0]; instFam = hit[1];
+  document.getElementById('instName').textContent = instName;
+  document.getElementById('instSel').value = instName;
+  return true;
+}
+function setSong(name){
+  let hit = SONGS.find(s=>s.title===name);
+  if(!hit) hit = SONGS.find(s=>name.includes(s.title) || s.title.includes(name));
+  if(!hit) return false;
+  if(playing) stopAll();
+  song = hit; bpm = hit.bpm; transpose = 0;
+  document.getElementById('songSel').value = hit.title;
+  renderScore();
+  return true;
+}
+function changeBpm(v){
+  bpm = Math.max(40, Math.min(180, Math.round(v)));
+  document.getElementById('bpmVal').textContent = bpm;
+  document.getElementById('bpmLabel').textContent = bpm;
+  document.getElementById('bpm').value = bpm;
+}
+
+function handleAsk(text){
+  const t = (text||'').trim();
+  if(!t) return;
+  let did = [];
+
+  // 换乐器
+  const instHit = INSTRUMENTS.filter(i=> t.includes(i[0])).sort((a,b)=>b[0].length-a[0].length)[0];
+  // 换曲
+  const songHit = SONGS.filter(s=> t.includes(s.title) || s.title.includes(t.replace(/[^\u4e00-\u9fa5A-Za-z]/g,'')) )[0]
+                  || SONGS.find(s=> t.includes(s.title));
+
+  if(instHit && setInstrument(instHit[0])) did.push('乐器→'+instName);
+  if(songHit && setSong(songHit.title)) did.push('曲子→'+song.title);
+
+  if(/慢|降速|慢速/.test(t) && !/放慢.*再/.test(t)){ changeBpm(bpm-15); did.push('速度→'+bpm+' BPM'); }
+  if(/快|加速|快点/.test(t)){ changeBpm(bpm+15); did.push('速度→'+bpm+' BPM'); }
+  if(/升.*调|高.*调/.test(t)){ transpose++; renderScore(); did.push('升高半音'); }
+  if(/降.*调|低.*调/.test(t)){ transpose--; renderScore(); did.push('降低半音'); }
+  if(/节拍器/.test(t)){ toggleMetro(); did.push(metroOn?'节拍器开':'节拍器关'); }
+
+  if(/播放|来一遍|开始|练|听|演奏/.test(t) || did.length===0){
+    if(playing) stopAll();
+    startPlay(); did.push('开始播放');
+  }else if(/停|暂停/.test(t)){
+    stopAll(); did.push('已停止');
+  }
+
+  toast(did.length? did.join(' · ') : '没听懂，试试「用二胡练小星星」');
+}
+
+/* 节拍器 */
+function toggleMetro(){
+  metroOn = !metroOn;
+  document.getElementById('metro').classList.toggle('on', metroOn);
+  if(metroOn){
+    ensureAudio();
+    metroNext = audioCtx.currentTime + .1;
+    const beat = ()=> {
+      if(!metroOn || !audioCtx) return;
+      while(metroNext < audioCtx.currentTime + .2){
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.frequency.value = 1200; o.type='square';
+        g.gain.setValueAtTime(0.0001, metroNext);
+        g.gain.linearRampToValueAtTime(0.12, metroNext+0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, metroNext+0.05);
+        o.connect(g); g.connect(master);
+        o.start(metroNext); o.stop(metroNext+0.06);
+        metroNext += 60/bpm;
+      }
+      metroTimer = setTimeout(beat, 100);
+    };
+    beat();
+  }else{
+    clearTimeout(metroTimer);
+  }
+}
+
+/* ---------------- 初始化 ---------------- */
+(function init(){
+  const ss = document.getElementById('songSel');
+  SONGS.forEach(s=>{ const o=document.createElement('option'); o.value=s.title; o.textContent=s.title; ss.appendChild(o); });
+  ss.value = song.title;
+  ss.onchange = e=>{ setSong(e.target.value); };
+
+  const is = document.getElementById('instSel');
+  INSTRUMENTS.forEach(i=>{ const o=document.createElement('option'); o.value=i[0]; o.textContent=i[0]; is.appendChild(o); });
+  is.value = instName;
+  is.onchange = e=>{ setInstrument(e.target.value); };
+
+  document.getElementById('bpm').oninput = e=> changeBpm(+e.target.value);
+  document.getElementById('play').onclick = ()=>{ if(playing) stopAll(); else startPlay(); };
+  document.getElementById('metro').onclick = toggleMetro;
+  document.getElementById('send').onclick = ()=>{ handleAsk(document.getElementById('ask').value); document.getElementById('ask').value=''; };
+  document.getElementById('ask').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ handleAsk(e.target.value); e.target.value=''; }
+  });
+
+  const chips = ['用二胡练欢乐颂','换小星星','慢一点','升一个调','再来一遍'];
+  const box = document.getElementById('chips');
+  chips.forEach(c=>{
+    const b=document.createElement('div'); b.className='chip'; b.textContent=c;
+    b.onclick = ()=> handleAsk(c);
+    box.appendChild(b);
+  });
+
+  renderScore();
+})();
+</script>
+</body>
+</html>
